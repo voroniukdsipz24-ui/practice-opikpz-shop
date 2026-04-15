@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Мої замовлення | ShopUA{% endblock %}
+
+{% block content %}
+<h3 class="fw-bold mb-4"><i class="bi bi-clock-history me-2"></i>Мої замовлення</h3>
+
+{% if orders %}
+  <div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th>#</th>
+            <th>Дата</th>
+            <th>Статус</th>
+            <th>Товарів</th>
+            <th class="text-end">Сума</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td class="fw-bold">{{ order.pk }}</td>
+              <td class="text-muted small">{{ order.created|date:"d.m.Y H:i" }}</td>
+              <td>
+                {% if order.status == 'pending' %}<span class="badge bg-warning text-dark">Очікує</span>
+                {% elif order.status == 'processing' %}<span class="badge bg-info text-dark">Обробляється</span>
+                {% elif order.status == 'shipped' %}<span class="badge bg-primary">Відправлено</span>
+                {% elif order.status == 'delivered' %}<span class="badge bg-success">Доставлено</span>
+                {% elif order.status == 'cancelled' %}<span class="badge bg-danger">Скасовано</span>
+                {% endif %}
+              </td>
+              <td>{{ order.items.count }} шт.</td>
+              <td class="text-end fw-bold text-success">{{ order.total_price }} грн</td>
+              <td class="text-end">
+                <a href="{% url 'store:order_detail' order.pk %}" class="btn btn-outline-dark btn-sm">
+                  <i class="bi bi-eye me-1"></i>Деталі
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+{% else %}
+  <div class="text-center py-5">
+    <i class="bi bi-bag-x display-1 text-muted"></i>
+    <h5 class="mt-3 text-muted">У вас ще немає замовлень</h5>
+    <a href="{% url 'store:product_list' %}" class="btn btn-warning mt-3">
+      <i class="bi bi-bag me-2"></i>Перейти до каталогу
+    </a>
+  </div>
+{% endif %}
+{% endblock %}

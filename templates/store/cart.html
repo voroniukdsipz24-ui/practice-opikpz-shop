@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}Кошик | ShopUA{% endblock %}
+
+{% block content %}
+<h3 class="fw-bold mb-4"><i class="bi bi-cart3 me-2"></i>Мій кошик</h3>
+
+{% if cart.cart_items.all %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+              <tr>
+                <th>Товар</th>
+                <th class="text-center">Ціна</th>
+                <th class="text-center" style="width:140px">Кількість</th>
+                <th class="text-center">Сума</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in cart.cart_items.all %}
+                <tr>
+                  <td>
+                    <div class="d-flex align-items-center gap-3">
+                      {% if item.product.image %}
+                        <img src="{{ item.product.image.url }}" width="60" height="60" class="rounded object-fit-cover" alt="">
+                      {% else %}
+                        <div class="bg-light rounded d-flex align-items-center justify-content-center" style="width:60px;height:60px">
+                          <i class="bi bi-image text-secondary"></i>
+                        </div>
+                      {% endif %}
+                      <div>
+                        <a href="{{ item.product.get_absolute_url }}" class="text-decoration-none fw-semibold text-dark">{{ item.product.name }}</a>
+                        <div class="text-muted small">{{ item.product.category.name }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="text-center">{{ item.product.price }} грн</td>
+                  <td class="text-center">
+                    <form method="post" action="{% url 'store:cart_update' item.pk %}" class="d-flex align-items-center justify-content-center gap-1">
+                      {% csrf_token %}
+                      <input type="number" name="quantity" value="{{ item.quantity }}" min="0" max="{{ item.product.stock }}" class="form-control form-control-sm text-center" style="width:60px">
+                      <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-repeat"></i></button>
+                    </form>
+                  </td>
+                  <td class="text-center fw-bold text-success">{{ item.get_cost }} грн</td>
+                  <td class="text-center">
+                    <a href="{% url 'store:cart_remove' item.pk %}" class="btn btn-outline-danger btn-sm" onclick="return confirm('Видалити товар?')">
+                      <i class="bi bi-trash"></i>
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="mt-3">
+      <a href="{% url 'store:product_list' %}" class="btn btn-outline-dark">
+        <i class="bi bi-arrow-left me-1"></i>Продовжити покупки
+      </a>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-dark text-white fw-semibold">Підсумок замовлення</div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">Товарів:</span>
+          <span>{{ cart.get_total_items }} шт.</span>
+        </div>
+        <hr>
+        <div class="d-flex justify-content-between fw-bold fs-5 mb-4">
+          <span>Разом:</span>
+          <span class="text-success">{{ cart.get_total_price }} грн</span>
+        </div>
+        <a href="{% url 'store:checkout' %}" class="btn btn-warning w-100 btn-lg">
+          <i class="bi bi-credit-card me-2"></i>Оформити замовлення
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% else %}
+  <div class="text-center py-5">
+    <i class="bi bi-cart-x display-1 text-muted"></i>
+    <h5 class="mt-3 text-muted">Ваш кошик порожній</h5>
+    <a href="{% url 'store:product_list' %}" class="btn btn-warning mt-3">
+      <i class="bi bi-bag me-2"></i>Перейти до каталогу
+    </a>
+  </div>
+{% endif %}
+{% endblock %}

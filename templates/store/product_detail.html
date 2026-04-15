@@ -1,0 +1,276 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }} | ShopUA{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-4">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="/">Каталог</a></li>
+    <li class="breadcrumb-item"><a href="/?category={{ product.category.slug }}">{{ product.category.name }}</a></li>
+    <li class="breadcrumb-item active">{{ product.name }}</li>
+  </ol>
+</nav>
+
+<div class="row g-5 mb-5">
+  <div class="col-md-5">
+    {% if product.image %}
+      <img src="{{ product.image.url }}" class="img-fluid rounded shadow" alt="{{ product.name }}">
+    {% else %}
+      <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height:360px">
+        <i class="bi bi-image text-secondary" style="font-size:5rem"></i>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="col-md-7">
+    <span class="badge bg-secondary mb-2">{{ product.category.name }}</span>
+    <h2 class="fw-bold">{{ product.name }}</h2>
+
+    {% with avg=product.avg_rating %}
+      {% if avg %}
+        <div class="mb-2">
+          {% for i in "12345" %}
+            <i class="bi bi-star{% if forloop.counter <= avg %}-fill text-warning{% else %} text-muted{% endif %}"></i>
+          {% endfor %}
+          <span class="text-muted ms-2">{{ avg }} / 5 ({{ product.review_count }} відгуків)</span>
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="fs-3 fw-bold text-success mb-3">{{ product.price }} грн</div>
+    <p class="text-muted">{{ product.description }}</p>
+
+    <div class="mb-3">
+      {% if product.stock > 0 %}
+        <span class="badge bg-success fs-6"><i class="bi bi-check-circle me-1"></i>В наявності ({{ product.stock }} шт.)</span>
+      {% else %}
+        <span class="badge bg-danger fs-6"><i class="bi bi-x-circle me-1"></i>Немає в наявності</span>
+      {% endif %}
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+      {% if product.stock > 0 %}
+        {% if user.is_authenticated %}
+          <a href="{% url 'store:cart_add' product.pk %}" class="btn btn-warning btn-lg">
+            <i class="bi bi-cart-plus me-2"></i>До кошика
+          </a>
+        {% else %}
+          <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-warning btn-lg">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Увійдіть, щоб купити
+          </a>
+        {% endif %}
+      {% endif %}
+
+      {% if user.is_authenticated %}
+        <a href="{% url 'store:wishlist_toggle' product.pk %}" class="btn btn-lg {% if in_wishlist %}btn-danger{% else %}btn-outline-secondary{% endif %}">
+          <i class="bi bi-heart{% if in_wishlist %}-fill{% endif %} me-1"></i>
+          {% if in_wishlist %}В обраному{% else %}В обране{% endif %}
+        </a>
+      {% endif %}
+
+      <a href="/" class="btn btn-outline-secondary btn-lg"><i class="bi bi-arrow-left me-1"></i>Назад</a>
+    </div>
+
+    <!-- Support block -->
+    <div class="mt-4 p-3 bg-light rounded d-flex flex-wrap gap-3 align-items-center">
+      <span class="text-muted small fw-semibold">Зв'яжіться з нами:</span>
+      {% load static %}
+      <a href="https://t.me/your_shop" target="_blank" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-telegram me-1"></i>Telegram
+      </a>
+      <a href="tel:+380000000000" class="btn btn-sm btn-outline-success">
+        <i class="bi bi-telephone me-1"></i>Телефон
+      </a>
+      <a href="https://instagram.com/your_shop" target="_blank" class="btn btn-sm btn-outline-danger">
+        <i class="bi bi-instagram me-1"></i>Instagram
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Reviews section -->
+<hr class="my-4">
+<div class="row g-4">
+  <div class="col-lg-8">
+    <h5 class="fw-bold mb-3"><i class="bi bi-chat-left-text me-2"></i>Відгуки ({{ reviews.count }})</h5>
+
+    {% if can_review %}
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-dark text-white fw-semibold">
+          <i class="bi bi-star-fill text-warning me-2"></i>Залишити відгук
+        </div>
+        <div class="card-body">
+          <form method="post" action="{% url 'store:review_create' product.pk %}">
+            {% csrf_token %}
+
+            <!-- Star rating picker -->
+            <div class="mb-4">
+              <label class="form-label fw-semibold mb-2">Оцінка</label>
+              <div class="d-flex align-items-center gap-2">
+                <div id="starPicker" class="d-flex gap-0">
+                  {% for i in "12345" %}
+                    <input type="radio" name="rating" id="star{{ forloop.counter }}"
+                           value="{{ forloop.counter }}" class="d-none">
+                    <label for="star{{ forloop.counter }}"
+                           class="star-btn"
+                           data-value="{{ forloop.counter }}">
+                      <svg viewBox="0 0 24 24" class="star-svg">
+                        <polygon class="star-outline" points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>
+                        <polygon class="star-fill"    points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>
+                      </svg>
+                    </label>
+                  {% endfor %}
+                </div>
+                <span id="starHintText" class="text-muted small fw-semibold ms-1"></span>
+              </div>
+            </div>
+
+            <div class="mb-3">
+              <label for="reviewText" class="form-label fw-semibold">Ваш відгук</label>
+              <textarea name="text" id="reviewText" rows="4" class="form-control"
+                        placeholder="Поділіться враженнями про товар..." required></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-warning fw-semibold px-4">
+              <i class="bi bi-send me-2"></i>Надіслати відгук
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <style>
+        .star-btn {
+          cursor: pointer;
+          padding: 2px 3px;
+          display: inline-block;
+          line-height: 0;
+          transition: transform .1s;
+        }
+        .star-btn:hover { transform: scale(1.15); }
+        .star-svg {
+          width: 36px;
+          height: 36px;
+          display: block;
+        }
+        .star-outline {
+          fill: none;
+          stroke: #adb5bd;
+          stroke-width: 1.5;
+          stroke-linejoin: round;
+          transition: stroke .12s;
+        }
+        .star-fill {
+          fill: #dee2e6;
+          stroke: none;
+          transition: fill .12s;
+        }
+        /* highlighted state */
+        .star-btn.lit .star-outline { stroke: #e6a800; }
+        .star-btn.lit .star-fill    { fill: #ffc107; }
+        /* hover preview */
+        .star-btn.preview .star-outline { stroke: #f0b400; opacity: .7; }
+        .star-btn.preview .star-fill    { fill: #ffd55a; }
+      </style>
+
+      <script>
+      (function () {
+        const picker = document.getElementById('starPicker');
+        const btns   = Array.from(picker.querySelectorAll('.star-btn'));
+        const inputs = Array.from(document.querySelectorAll('input[name="rating"]'));
+        const hint   = document.getElementById('starHintText');
+        const labels = ['', 'Жахливо', 'Погано', 'Нормально', 'Добре', 'Відмінно'];
+        let selected = 0;
+
+        function applyLit(upTo, cls) {
+          btns.forEach((b, i) => b.classList.toggle(cls, i < upTo));
+        }
+
+        function select(val) {
+          selected = val;
+          inputs[val - 1].checked = true;
+          applyLit(val, 'lit');
+          hint.textContent = labels[val];
+        }
+
+        btns.forEach((btn, idx) => {
+          const val = idx + 1;
+
+          btn.addEventListener('mouseenter', () => {
+            applyLit(0, 'preview');
+            applyLit(val, 'preview');
+            hint.textContent = labels[val];
+          });
+
+          btn.addEventListener('mouseleave', () => {
+            applyLit(0, 'preview');
+            hint.textContent = selected ? labels[selected] : '';
+          });
+
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            select(val);
+          });
+        });
+      })();
+      </script>
+    {% elif user_review %}
+      <div class="alert alert-info">Ви вже залишили відгук для цього товару.</div>
+    {% elif user.is_authenticated %}
+      <div class="alert alert-secondary">
+        <i class="bi bi-info-circle me-2"></i>Відгук можна залишити лише після отримання замовлення зі статусом «Доставлено».
+      </div>
+    {% else %}
+      <div class="alert alert-secondary">
+        <a href="{% url 'login' %}?next={{ request.path }}">Увійдіть</a>, щоб залишити відгук.
+      </div>
+    {% endif %}
+
+    {% for review in reviews %}
+      <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start mb-2">
+            <div>
+              <span class="fw-semibold">{{ review.user.first_name|default:review.user.username }}</span>
+              <span class="text-muted small ms-2">{{ review.created|date:"d.m.Y" }}</span>
+            </div>
+            <div>
+              {% for i in "12345" %}
+                <i class="bi bi-star{% if forloop.counter <= review.rating %}-fill text-warning{% else %} text-muted{% endif %} small"></i>
+              {% endfor %}
+            </div>
+          </div>
+          <p class="mb-0 text-muted">{{ review.text }}</p>
+        </div>
+      </div>
+    {% empty %}
+      <p class="text-muted">Поки немає відгуків. Будьте першим!</p>
+    {% endfor %}
+  </div>
+</div>
+
+{% if related %}
+  <hr class="my-5">
+  <h5 class="fw-semibold mb-4">Схожі товари</h5>
+  <div class="row row-cols-2 row-cols-md-4 g-3">
+    {% for p in related %}
+      <div class="col">
+        <div class="card h-100 border-0 shadow-sm product-card">
+          <a href="{{ p.get_absolute_url }}">
+            {% if p.image %}
+              <img src="{{ p.image.url }}" class="card-img-top product-img" alt="{{ p.name }}">
+            {% else %}
+              <div class="product-img-placeholder bg-light d-flex align-items-center justify-content-center">
+                <i class="bi bi-image text-secondary fs-2"></i>
+              </div>
+            {% endif %}
+          </a>
+          <div class="card-body">
+            <h6 class="card-title"><a href="{{ p.get_absolute_url }}" class="text-decoration-none text-dark">{{ p.name }}</a></h6>
+            <span class="fw-bold text-success">{{ p.price }} грн</span>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

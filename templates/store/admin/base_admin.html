@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-2">
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-dark text-white fw-semibold"><i class="bi bi-speedometer2 me-2"></i>Панель</div>
+      <div class="list-group list-group-flush">
+        <a href="{% url 'store:admin_dashboard' %}" class="list-group-item list-group-item-action {% block nav_dashboard %}{% endblock %}">
+          <i class="bi bi-house me-2"></i>Головна
+        </a>
+        <a href="{% url 'store:admin_product_list' %}" class="list-group-item list-group-item-action {% block nav_products %}{% endblock %}">
+          <i class="bi bi-box-seam me-2"></i>Товари
+        </a>
+        <a href="{% url 'store:admin_category_list' %}" class="list-group-item list-group-item-action {% block nav_categories %}{% endblock %}">
+          <i class="bi bi-grid me-2"></i>Категорії
+        </a>
+        <a href="{% url 'store:admin_order_list' %}" class="list-group-item list-group-item-action {% block nav_orders %}{% endblock %}">
+          <i class="bi bi-receipt me-2"></i>Замовлення
+        </a>
+        <a href="{% url 'store:admin_promo_list' %}" class="list-group-item list-group-item-action {% block nav_promos %}{% endblock %}">
+          <i class="bi bi-ticket-perforated me-2"></i>Промокоди
+        </a>
+        <a href="{% url 'store:product_list' %}" class="list-group-item list-group-item-action text-muted">
+          <i class="bi bi-shop me-2"></i>На сайт
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-10">
+    {% block admin_content %}{% endblock %}
+  </div>
+</div>
+{% endblock %}

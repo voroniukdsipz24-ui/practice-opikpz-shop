@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if category %}{{ category.name }} — {% endif %}Каталог | ShopUA{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Sidebar -->
+  <div class="col-lg-3">
+    <!-- Categories -->
+    <div class="card border-0 shadow-sm mb-3">
+      <div class="card-header bg-dark text-white fw-semibold"><i class="bi bi-grid me-2"></i>Категорії</div>
+      <div class="list-group list-group-flush">
+        <a href="/" class="list-group-item list-group-item-action {% if not category %}active{% endif %}">Всі товари</a>
+        {% for cat in categories %}
+          <a href="/?category={{ cat.slug }}" class="list-group-item list-group-item-action {% if category.slug == cat.slug %}active{% endif %}">
+            {{ cat.name }}
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Price filter -->
+    <div class="card border-0 shadow-sm">
+      <div class="card-header bg-dark text-white fw-semibold"><i class="bi bi-funnel me-2"></i>Фільтр</div>
+      <div class="card-body">
+        <form method="get">
+          {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+          {% if category %}<input type="hidden" name="category" value="{{ category.slug }}">{% endif %}
+          {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+          <label class="form-label fw-semibold small text-muted">Ціна (грн)</label>
+          <div class="d-flex gap-2 mb-3">
+            <input type="number" name="min_price" class="form-control form-control-sm" placeholder="від" value="{{ min_price }}" min="0">
+            <input type="number" name="max_price" class="form-control form-control-sm" placeholder="до" value="{{ max_price }}" min="0">
+          </div>
+          <button type="submit" class="btn btn-dark btn-sm w-100">Застосувати</button>
+          {% if min_price or max_price %}
+            <a href="?{% if query %}q={{ query }}&{% endif %}{% if category %}category={{ category.slug }}&{% endif %}{% if sort %}sort={{ sort }}{% endif %}" class="btn btn-outline-secondary btn-sm w-100 mt-2">Скинути</a>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Products -->
+  <div class="col-lg-9">
+    <!-- Toolbar -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <h5 class="mb-0 fw-bold">
+        {% if query %}Результати: "{{ query }}"
+        {% elif category %}{{ category.name }}
+        {% else %}Всі товари{% endif %}
+        <span class="fs-6 fw-normal text-muted ms-2">{{ total_count }} шт.</span>
+      </h5>
+      <form method="get" class="d-flex gap-2 align-items-center">
+        {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+        {% if category %}<input type="hidden" name="category" value="{{ category.slug }}">{% endif %}
+        {% if min_price %}<input type="hidden" name="min_price" value="{{ min_price }}">{% endif %}
+        {% if max_price %}<input type="hidden" name="max_price" value="{{ max_price }}">{% endif %}
+        <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()" style="width:auto">
+          <option value="">Без сортування</option>
+          <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Ціна: за зростанням</option>
+          <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Ціна: за спаданням</option>
+        </select>
+      </form>
+    </div>
+
+    {% if page_obj %}
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-4">
+        {% for product in page_obj %}
+          <div class="col">
+            <div class="card h-100 border-0 shadow-sm product-card">
+              <a href="{{ product.get_absolute_url }}" class="position-relative">
+                {% if product.image %}
+                  <img src="{{ product.image.url }}" class="card-img-top product-img" alt="{{ product.name }}">
+                {% else %}
+                  <div class="product-img-placeholder d-flex align-items-center justify-content-center bg-light">
+                    <i class="bi bi-image text-secondary" style="font-size:3rem"></i>
+                  </div>
+                {% endif %}
+                {% if product.stock == 0 %}
+                  <span class="position-absolute top-0 end-0 m-2 badge bg-danger">Немає</span>
+                {% endif %}
+              </a>
+              <div class="card-body d-flex flex-column">
+                <span class="badge bg-secondary mb-2" style="width:fit-content">{{ product.category.name }}</span>
+                <h6 class="card-title">
+                  <a href="{{ product.get_absolute_url }}" class="text-decoration-none text-dark">{{ product.name }}</a>
+                </h6>
+                {% with avg=product.avg_rating %}
+                  {% if avg %}
+                    <div class="mb-1">
+                      {% for i in "12345" %}
+                        <i class="bi bi-star{% if forloop.counter <= avg %}-fill text-warning{% else %} text-muted{% endif %}" style="font-size:.75rem"></i>
+                      {% endfor %}
+                      <span class="text-muted small ms-1">{{ avg }} ({{ product.review_count }})</span>
+                    </div>
+                  {% endif %}
+                {% endwith %}
+                <p class="card-text text-muted small flex-grow-1">{{ product.description|truncatechars:70 }}</p>
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                  <span class="fs-5 fw-bold text-success">{{ product.price }} грн</span>
+                  <div class="d-flex gap-1">
+                    {% if user.is_authenticated %}
+                      <a href="{% url 'store:wishlist_toggle' product.pk %}" class="btn btn-outline-secondary btn-sm" title="В обране">
+                        <i class="bi bi-heart"></i>
+                      </a>
+                    {% endif %}
+                    {% if product.stock > 0 %}
+                      <a href="{% url 'store:cart_add' product.pk %}" class="btn btn-warning btn-sm">
+                        <i class="bi bi-cart-plus"></i>
+                      </a>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <!-- Pagination -->
+      {% if page_obj.has_other_pages %}
+        <nav class="mt-5 d-flex justify-content-center">
+          <ul class="pagination">
+            {% if page_obj.has_previous %}
+              <li class="page-item">
+                <a class="page-link" href="?{% if query %}q={{ query }}&{% endif %}{% if category %}category={{ category.slug }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if min_price %}min_price={{ min_price }}&{% endif %}{% if max_price %}max_price={{ max_price }}&{% endif %}page={{ page_obj.previous_page_number }}">
+                  <i class="bi bi-chevron-left"></i>
+                </a>
+              </li>
+            {% endif %}
+            {% for num in page_obj.paginator.page_range %}
+              <li class="page-item {% if page_obj.number == num %}active{% endif %}">
+                <a class="page-link" href="?{% if query %}q={{ query }}&{% endif %}{% if category %}category={{ category.slug }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if min_price %}min_price={{ min_price }}&{% endif %}{% if max_price %}max_price={{ max_price }}&{% endif %}page={{ num }}">{{ num }}</a>
+              </li>
+            {% endfor %}
+            {% if page_obj.has_next %}
+              <li class="page-item">
+                <a class="page-link" href="?{% if query %}q={{ query }}&{% endif %}{% if category %}category={{ category.slug }}&{% endif %}{% if sort %}sort={{ sort }}&{% endif %}{% if min_price %}min_price={{ min_price }}&{% endif %}{% if max_price %}max_price={{ max_price }}&{% endif %}page={{ page_obj.next_page_number }}">
+                  <i class="bi bi-chevron-right"></i>
+                </a>
+              </li>
+            {% endif %}
+          </ul>
+        </nav>
+      {% endif %}
+
+    {% else %}
+      <div class="text-center py-5">
+        <i class="bi bi-search display-1 text-muted"></i>
+        <h5 class="mt-3 text-muted">Товарів не знайдено</h5>
+        <a href="/" class="btn btn-outline-dark mt-2">Показати всі товари</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

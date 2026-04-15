@@ -1,0 +1,67 @@
+{% extends 'store/admin/base_admin.html' %}
+
+{% block title %}Промокоди — Адмін | ShopUA{% endblock %}
+{% block nav_promos %}active{% endblock %}
+
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-ticket-perforated me-2"></i>Промокоди</h4>
+  <a href="{% url 'store:admin_promo_create' %}" class="btn btn-warning">
+    <i class="bi bi-plus-lg me-1"></i>Новий промокод
+  </a>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-dark">
+        <tr>
+          <th>Код</th>
+          <th class="text-center">Знижка</th>
+          <th class="text-center">Статус</th>
+          <th>Діє з</th>
+          <th>Діє до</th>
+          <th class="text-center">Використано</th>
+          <th class="text-end">Дії</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for promo in promos %}
+          <tr>
+            <td class="fw-bold font-monospace fs-6">{{ promo.code }}</td>
+            <td class="text-center">
+              <span class="badge bg-warning text-dark fs-6">{{ promo.discount_percent }}%</span>
+            </td>
+            <td class="text-center">
+              {% if promo.is_active %}
+                <span class="badge bg-success">Активний</span>
+              {% else %}
+                <span class="badge bg-secondary">Неактивний</span>
+              {% endif %}
+            </td>
+            <td class="small text-muted">
+              {% if promo.valid_from %}{{ promo.valid_from|date:"d.m.Y H:i" }}{% else %}—{% endif %}
+            </td>
+            <td class="small text-muted">
+              {% if promo.valid_to %}{{ promo.valid_to|date:"d.m.Y H:i" }}{% else %}—{% endif %}
+            </td>
+            <td class="text-center">
+              {{ promo.used_count }}{% if promo.max_uses %} / {{ promo.max_uses }}{% else %} / ∞{% endif %}
+            </td>
+            <td class="text-end">
+              <a href="{% url 'store:admin_promo_edit' promo.pk %}" class="btn btn-outline-primary btn-sm me-1">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <a href="{% url 'store:admin_promo_delete' promo.pk %}" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-trash"></i>
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">Промокодів ще немає</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
